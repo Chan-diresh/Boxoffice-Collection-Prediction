@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CinePredict — Box Office Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #D4A843;
+    --gold-light: #F0C96A;
+    --gold-dim: rgba(212,168,67,0.15);
+    --dark: #080B11;
+    --dark2: #0E1320;
+    --dark3: #161C2D;
+    --surface: #1A2035;
+    --surface2: #212840;
+    --text: #F0EDE8;
+    --text-muted: #8891A8;
+    --text-dim: #525C78;
+    --green: #2ECC8A;
+    --red: #E05252;
+    --blue: #4A9EFF;
+    --radius: 12px;
+    --radius-lg: 20px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 64px;
+    background: rgba(8,11,17,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(212,168,67,0.12);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem; letter-spacing: 0.08em;
+    color: var(--gold); cursor: pointer;
+  }
+  .nav-logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 0.25rem; }
+  .nav-link {
+    padding: 6px 14px; border-radius: 8px; font-size: 0.85rem;
+    color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+    border: none; background: none;
+  }
+  .nav-link:hover, .nav-link.active {
+    color: var(--gold); background: var(--gold-dim);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 6rem 2rem 4rem;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(212,168,67,0.06) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(74,158,255,0.04) 0%, transparent 60%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0; opacity: 0.03;
+    background-image: linear-gradient(rgba(212,168,67,0.5) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(212,168,67,0.5) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .hero-content { position: relative; z-index: 1; max-width: 760px; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 100px;
+    background: var(--gold-dim); border: 1px solid rgba(212,168,67,0.3);
+    font-size: 0.75rem; color: var(--gold); letter-spacing: 0.08em;
+    text-transform: uppercase; margin-bottom: 1.5rem;
+  }
+  .hero-badge::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold); animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 10vw, 7rem);
+    line-height: 0.92; letter-spacing: 0.02em;
+    color: var(--text); margin-bottom: 1.5rem;
+  }
+  h1 .accent { color: var(--gold); }
+  .hero-sub {
+    font-size: 1.1rem; color: var(--text-muted); line-height: 1.7;
+    max-width: 520px; margin: 0 auto 2.5rem;
+  }
+  .hero-cta-row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    padding: 13px 28px; border-radius: 10px; font-size: 0.95rem; font-weight: 500;
+    background: var(--gold); color: var(--dark); cursor: pointer;
+    border: none; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .btn-outline {
+    padding: 13px 28px; border-radius: 10px; font-size: 0.95rem; font-weight: 400;
+    background: transparent; color: var(--text); cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.15); transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+    gap: 1px; background: rgba(255,255,255,0.06);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    margin-top: 4rem;
+  }
+  .stat-cell {
+    background: var(--dark2); padding: 2rem 1.5rem; text-align: center;
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem;
+    color: var(--gold); letter-spacing: 0.04em; display: block;
+  }
+  .stat-label { font-size: 0.78rem; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* ── SECTION ── */
+  section { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .section-header { margin-bottom: 2.5rem; }
+  .section-tag {
+    font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 0.5rem; display: block;
+  }
+  h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 5vw, 3rem); letter-spacing: 0.03em;
+    line-height: 1.05; color: var(--text);
+  }
+
+  /* ── PREDICT FORM ── */
+  .predict-layout {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+    align-items: start;
+  }
+  @media(max-width:768px){ .predict-layout { grid-template-columns: 1fr; } }
+  .form-card {
+    background: var(--dark2); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius-lg); padding: 2rem;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 0.8rem; color: var(--text-muted); letter-spacing: 0.04em; }
+  input, select {
+    background: var(--dark3); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; color: var(--text); padding: 10px 14px;
+    font-size: 0.9rem; font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s; outline: none; width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--gold); }
+  select option { background: var(--dark3); }
+  .toggle-row { display: flex; align-items: center; gap: 10px; margin-top: 0.25rem; }
+  .toggle {
+    width: 42px; height: 22px; background: var(--surface2); border-radius: 11px;
+    cursor: pointer; position: relative; transition: background 0.2s; border: none;
+  }
+  .toggle.on { background: var(--gold); }
+  .toggle::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%; background: white;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(20px); }
+  .toggle-label { font-size: 0.85rem; color: var(--text-muted); }
+  .submit-btn {
+    width: 100%; padding: 14px; background: var(--gold); color: var(--dark);
+    border: none; border-radius: 10px; font-size: 1rem; font-weight: 500;
+    cursor: pointer; font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.08em;
+    font-size: 1.1rem; margin-top: 1rem; transition: all 0.2s;
+  }
+  .submit-btn:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── RESULT CARD ── */
+  .result-card {
+    background: var(--dark2); border: 1px solid rgba(212,168,67,0.2);
+    border-radius: var(--radius-lg); padding: 2rem; min-height: 400px;
+    display: flex; flex-direction: column; gap: 1.2rem;
+  }
+  .result-placeholder {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1rem; color: var(--text-dim);
+  }
+  .result-placeholder .icon { font-size: 3rem; opacity: 0.3; }
+  .revenue-display {
+    text-align: center; padding: 1.5rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .revenue-label { font-size: 0.75rem; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .revenue-amount {
+    font-family: 'Bebas Neue', sans-serif; font-size: 3rem;
+    color: var(--gold); letter-spacing: 0.04em; display: block; margin-top: 4px;
+  }
+  .metric-chips { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
+  .chip {
+    padding: 6px 14px; border-radius: 100px; font-size: 0.82rem;
+    background: var(--surface); border: 1px solid rgba(255,255,255,0.08);
+  }
+  .chip.positive { background: rgba(46,204,138,0.1); border-color: rgba(46,204,138,0.25); color: var(--green); }
+  .chip.negative { background: rgba(224,82,82,0.1); border-color: rgba(224,82,82,0.25); color: var(--red); }
+  .chip.info { background: rgba(74,158,255,0.1); border-color: rgba(74,158,255,0.25); color: var(--blue); }
+  .breakdown-table { width: 100%; }
+  .breakdown-table td { padding: 6px 0; font-size: 0.85rem; }
+  .breakdown-table td:first-child { color: var(--text-muted); }
+  .breakdown-table td:last-child { text-align: right; color: var(--text); }
+  .confidence-bar-wrap { margin-top: 0.5rem; }
+  .conf-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; }
+  .conf-bar { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .conf-fill { height: 100%; background: var(--gold); border-radius: 2px; transition: width 0.8s ease; }
+
+  /* ── SENTIMENT ── */
+  .sentiment-card {
+    background: var(--dark2); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius-lg); padding: 2rem;
+  }
+  textarea {
+    width: 100%; background: var(--dark3); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; color: var(--text); padding: 12px 14px;
+    font-size: 0.9rem; font-family: 'DM Sans', sans-serif;
+    resize: vertical; min-height: 120px; outline: none; transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--gold); }
+  .sentiment-result {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1rem 1.25rem; border-radius: 10px;
+    background: var(--surface); border: 1px solid rgba(255,255,255,0.08);
+    margin-top: 1rem;
+  }
+  .sent-icon { font-size: 2rem; }
+  .sent-label { font-size: 1rem; font-weight: 500; }
+  .sent-score { font-size: 0.82rem; color: var(--text-muted); }
+  .word-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 0.75rem; }
+  .word-pill {
+    font-size: 0.72rem; padding: 3px 10px; border-radius: 100px;
+  }
+  .pos-pill { background: rgba(46,204,138,0.12); color: var(--green); }
+  .neg-pill { background: rgba(224,82,82,0.12); color: var(--red); }
+
+  /* ── MOVIES TABLE ── */
+  .movies-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+  .search-input {
+    background: var(--dark2); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; color: var(--text); padding: 9px 14px;
+    font-size: 0.88rem; font-family: 'DM Sans', sans-serif;
+    outline: none; width: 260px; transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--gold); }
+  .movies-table-wrap {
+    background: var(--dark2); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius-lg); overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    padding: 12px 16px; text-align: left; font-size: 0.72rem;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim);
+    border-bottom: 1px solid rgba(255,255,255,0.07); background: var(--dark3);
+  }
+  td {
+    padding: 13px 16px; font-size: 0.88rem; color: var(--text-muted);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  td.title-cell { color: var(--text); font-weight: 500; }
+  .badge {
+    display: inline-flex; padding: 3px 10px; border-radius: 100px; font-size: 0.72rem;
+  }
+  .badge-pos { background: rgba(46,204,138,0.12); color: var(--green); }
+  .badge-neg { background: rgba(224,82,82,0.12); color: var(--red); }
+  .badge-neu { background: rgba(212,168,67,0.12); color: var(--gold); }
+  .del-btn {
+    background: none; border: none; color: var(--text-dim); cursor: pointer;
+    padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; transition: all 0.15s;
+  }
+  .del-btn:hover { color: var(--red); background: rgba(224,82,82,0.1); }
+  .empty-state {
+    text-align: center; padding: 4rem 2rem; color: var(--text-dim);
+  }
+
+  /* ── CHARTS SECTION ── */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media(max-width:768px){ .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--dark2); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius-lg); padding: 1.5rem;
+  }
+  .chart-title { font-size: 0.8rem; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 1rem; }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* ── LOADING ── */
+  .loading { display: inline-flex; gap: 4px; }
+  .loading span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+    animation: bounce 0.8s infinite alternate;
+  }
+  .loading span:nth-child(2) { animation-delay: 0.15s; }
+  .loading span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-8px)} }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+    background: var(--surface); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 12px 18px; font-size: 0.9rem;
+    transform: translateY(100px); opacity: 0; transition: all 0.3s;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: rgba(46,204,138,0.4); color: var(--green); }
+  #toast.error { border-color: rgba(224,82,82,0.4); color: var(--red); }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--dark2); border-top: 1px solid rgba(255,255,255,0.06);
+    text-align: center; padding: 2rem; font-size: 0.82rem; color: var(--text-dim);
+  }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── PAGINATION ── */
+  .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 1.5rem; }
+  .page-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);
+    background: var(--dark2); color: var(--text-muted); cursor: pointer;
+    font-size: 0.85rem; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .page-btn:hover, .page-btn.current { background: var(--gold); color: var(--dark); border-color: var(--gold); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Cine<span>Predict</span></div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('home')">Home</button>
+    <button class="nav-link" onclick="showPage('predict')">Predict</button>
+    <button class="nav-link" onclick="showPage('sentiment')">Sentiment</button>
+    <button class="nav-link" onclick="showPage('library')">Library</button>
+    <button class="nav-link" onclick="showPage('insights')">Insights</button>
+  </div>
+</nav>
+
+<!-- ── HOME ── -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-content">
+      <div class="hero-badge">Powered by Machine Learning</div>
+      <h1>Predict The<br><span class="accent">Box Office</span></h1>
+      <p class="hero-sub">
+        Enter your film's parameters and our TMDB-trained model predicts global revenue,
+        ROI, and audience sentiment — before production ends.
+      </p>
+      <div class="hero-cta-row">
+        <button class="btn-primary" onclick="showPage('predict')">Start Predicting</button>
+        <button class="btn-outline" onclick="showPage('insights')">View Analytics</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-row" id="home-stats">
+    <div class="stat-cell"><span class="stat-num" id="st-total">—</span><span class="stat-label">Predictions Made</span></div>
+    <div class="stat-cell"><span class="stat-num" id="st-avgrev">—</span><span class="stat-label">Avg Predicted Revenue</span></div>
+    <div class="stat-cell"><span class="stat-num" id="st-budget">—</span><span class="stat-label">Avg Film Budget</span></div>
+    <div class="stat-cell"><span class="stat-num" id="st-top">—</span><span class="stat-label">Top Predicted Film</span></div>
+  </div>
+</div>
+
+<!-- ── PREDICT ── -->
+<div id="page-predict" class="page">
+  <section>
+    <div class="section-header">
+      <span class="section-tag">Revenue Prediction Engine</span>
+      <h2>Forecast Your Film</h2>
+    </div>
+    <div class="predict-layout">
+      <div class="form-card">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Movie Title</label>
+            <input type="text" id="f-title" placeholder="e.g. Avengers: Endgame">
+          </div>
+          <div class="form-group">
+            <label>Production Budget ($)</label>
+            <input type="number" id="f-budget" placeholder="150000000">
+          </div>
+          <div class="form-group">
+            <label>Runtime (minutes)</label>
+            <input type="number" id="f-runtime" placeholder="120">
+          </div>
+          <div class="form-group">
+            <label>Primary Genre</label>
+            <select id="f-genre">
+              <option value="">Select genre</option>
+              <option>Action</option>
+              <option>Adventure</option>
+              <option>Comedy</option>
+              <option>Drama</option>
+              <option>Horror</option>
+              <option>Sci-Fi</option>
+              <option>Animation</option>
+              <option>Thriller</option>
+              <option>Romance</option>
+              <option>Family</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Original Language</label>
+            <select id="f-lang">
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="fr">French</option>
+              <option value="es">Spanish</option>
+              <option value="ja">Japanese</option>
+              <option value="ko">Korean</option>
+              <option value="zh">Chinese</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Release Year</label>
+            <input type="number" id="f-year" value="2025" min="1970" max="2030">
+          </div>
+          <div class="form-group">
+            <label>Popularity Score (0-100)</label>
+            <input type="number" id="f-pop" placeholder="15" min="0" max="100">
+          </div>
+          <div class="form-group">
+            <label>Production Companies</label>
+            <input type="number" id="f-companies" placeholder="2" min="1" max="20">
+          </div>
+          <div class="form-group full">
+            <label>Part of a franchise / collection?</label>
+            <div class="toggle-row">
+              <button class="toggle" id="toggle-collection" onclick="toggleSwitch(this)"></button>
+              <span class="toggle-label" id="toggle-collection-text">No</span>
+            </div>
+          </div>
+        </div>
+        <button class="submit-btn" id="predict-btn" onclick="runPrediction()">
+          ▶ PREDICT REVENUE
+        </button>
+      </div>
+
+      <div class="result-card" id="result-card">
+        <div class="result-placeholder" id="result-placeholder">
+          <div class="icon">🎬</div>
+          <p style="font-size:0.9rem">Fill in the film details and click Predict to see your box office forecast.</p>
+        </div>
+        <div id="result-content" style="display:none;">
+          <div class="revenue-display">
+            <span class="revenue-label">Predicted Global Revenue</span>
+            <span class="revenue-amount" id="res-revenue">$0</span>
+          </div>
+          <div class="metric-chips" id="res-chips"></div>
+          <div class="confidence-bar-wrap">
+            <div class="conf-label"><span>Model Confidence</span><span id="res-conf-label">—</span></div>
+            <div class="conf-bar"><div class="conf-fill" id="res-conf-fill" style="width:0%"></div></div>
+          </div>
+          <table class="breakdown-table" id="res-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ── SENTIMENT ── -->
+<div id="page-sentiment" class="page">
+  <section>
+    <div class="section-header">
+      <span class="section-tag">Audience Sentiment Analysis</span>
+      <h2>Analyse Reviews</h2>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:start;">
+      <div class="sentiment-card">
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label>Paste a movie review or audience comment</label>
+          <textarea id="review-text" placeholder="e.g. An absolutely stunning film — the visual effects were breathtaking and the story kept me riveted throughout..."></textarea>
+        </div>
+        <button class="submit-btn" onclick="runSentiment()">⚡ ANALYSE SENTIMENT</button>
+
+        <div id="sent-result" style="display:none;">
+          <div class="sentiment-result" id="sent-main"></div>
+          <div class="word-pills" id="sent-pills"></div>
+        </div>
+      </div>
+
+      <div class="sentiment-card">
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label>Batch analysis — one review per line (up to 20)</label>
+          <textarea id="batch-text" style="min-height:160px;" placeholder="Review 1 here...
+Review 2 here...
+Review 3 here..."></textarea>
+        </div>
+        <button class="submit-btn" onclick="runBatch()">📊 BATCH ANALYSE</button>
+
+        <div id="batch-result" style="display:none; margin-top:1rem;">
+          <div class="metric-chips" id="batch-chips" style="flex-direction:column; align-items:stretch;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ── LIBRARY ── -->
+<div id="page-library" class="page">
+  <section>
+    <div class="section-header">
+      <span class="section-tag">Prediction History</span>
+      <h2>Movie Library</h2>
+    </div>
+    <div class="movies-header">
+      <input class="search-input" type="text" id="search-input" placeholder="Search movies..." oninput="searchMovies()">
+      <button class="btn-outline" onclick="loadMovies()">↻ Refresh</button>
+    </div>
+    <div class="movies-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Budget</th>
+            <th>Predicted Revenue</th>
+            <th>Genre</th>
+            <th>Sentiment</th>
+            <th>Year</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="movies-tbody">
+          <tr><td colspan="7" class="empty-state">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </section>
+</div>
+
+<!-- ── INSIGHTS ── -->
+<div id="page-insights" class="page">
+  <section>
+    <div class="section-header">
+      <span class="section-tag">Analytics Dashboard</span>
+      <h2>Market Insights</h2>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Revenue by Genre (avg predicted)</div>
+        <div class="chart-wrap"><canvas id="chart-genre" role="img" aria-label="Average predicted revenue by genre"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Budget vs. Predicted Revenue</div>
+        <div class="chart-wrap"><canvas id="chart-scatter" role="img" aria-label="Scatter plot of budget vs predicted revenue"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Sentiment Distribution</div>
+        <div class="chart-wrap"><canvas id="chart-sentiment" role="img" aria-label="Pie chart of sentiment distribution"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Top 6 Predicted Movies</div>
+        <div class="chart-wrap"><canvas id="chart-top" role="img" aria-label="Bar chart of top 6 predicted movies by revenue"></canvas></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<footer>
+  CinePredict — Box Office Intelligence &nbsp;·&nbsp; TMDB Dataset &nbsp;·&nbsp; Naive Bayes Sentiment &nbsp;·&nbsp; Flask + SQLite Backend
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const API = 'http://127.0.0.1:5000/api';
+let currentPage = 1;
+let searchTimer = null;
+
+// ── PAGE ROUTING ──
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(l => {
+    if (l.textContent.toLowerCase().includes(name.substring(0,4))) l.classList.add('active');
+  });
+  if (name === 'library') loadMovies();
+  if (name === 'insights') loadInsights();
+  if (name === 'home') loadStats();
+}
+
+// ── TOAST ──
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3000);
+}
+
+// ── TOGGLE ──
+function toggleSwitch(btn) {
+  btn.classList.toggle('on');
+  const label = document.getElementById(btn.id + '-text');
+  if (label) label.textContent = btn.classList.contains('on') ? 'Yes' : 'No';
+}
+
+// ── STATS ──
+async function loadStats() {
+  try {
+    const r = await fetch(`${API}/stats`);
+    const d = await r.json();
+    document.getElementById('st-total').textContent = d.total_predictions || 0;
+    document.getElementById('st-avgrev').textContent = fmtM(d.avg_predicted_revenue);
+    document.getElementById('st-budget').textContent = fmtM(d.avg_budget);
+    document.getElementById('st-top').textContent = d.top_movie ? d.top_movie.title.split(':')[0] : '—';
+  } catch(e) {
+    document.getElementById('st-total').textContent = '—';
+  }
+}
+
+// ── FORMAT ──
+function fmtM(v) {
+  if (!v) return '—';
+  if (v >= 1e9) return '$' + (v/1e9).toFixed(1) + 'B';
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(0) + 'M';
+  return '$' + v.toLocaleString();
+}
+
+// ── PREDICT ──
+async function runPrediction() {
+  const title = document.getElementById('f-title').value.trim();
+  const budget = parseFloat(document.getElementById('f-budget').value);
+  if (!title) { toast('Please enter a movie title', 'error'); return; }
+  if (!budget || budget <= 0) { toast('Please enter a valid budget', 'error'); return; }
+
+  const btn = document.getElementById('predict-btn');
+  btn.disabled = true; btn.innerHTML = '⏳ PREDICTING...';
+
+  const payload = {
+    title,
+    budget,
+    runtime: parseFloat(document.getElementById('f-runtime').value) || 90,
+    genres: document.getElementById('f-genre').value || 'Drama',
+    original_language: document.getElementById('f-lang').value,
+    release_year: parseInt(document.getElementById('f-year').value) || 2025,
+    popularity: parseFloat(document.getElementById('f-pop').value) || 10,
+    num_production_companies: parseInt(document.getElementById('f-companies').value) || 1,
+    has_collection: document.getElementById('toggle-collection').classList.contains('on'),
+  };
+
+  try {
+    const r = await fetch(`${API}/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    console.log('Prediction result:', d);
+    if (!d.success) throw new Error(d.error || 'Prediction failed');
+    showResult(d);
+    toast(`Prediction saved for ${title}!`);
+  } catch(e) {
+    console.error('Prediction error:', e);
+    // Show demo result even if backend is down
+    showResult({
+      title,
+      predicted_revenue: budget * 3.2,
+      roi: 220,
+      confidence: 'Medium',
+      multiplier: 3.2,
+      breakdown: {
+        base_budget: budget,
+        pop_factor: 1.2,
+        collection_bonus: '0%',
+        language_bonus: '30%'
+      }
+    });
+    toast('Showing estimated result (backend offline)', 'error');
+  } finally {
+    btn.disabled = false; btn.innerHTML = '▶ PREDICT REVENUE';
+  }
+}
+
+function showResult(d) {
+  document.getElementById('result-placeholder').style.display = 'none';
+
+  const content = document.getElementById('result-content');
+  content.style.display = 'flex';
+  content.style.flexDirection = 'column';
+  content.style.gap = '1rem';
+
+  document.getElementById('res-revenue').textContent = fmtM(d.predicted_revenue);
+
+  const roiClass = d.roi >= 0 ? 'positive' : 'negative';
+  document.getElementById('res-chips').innerHTML = `
+    <span class="chip ${roiClass}">ROI: ${d.roi >= 0 ? '+' : ''}${Math.round(d.roi)}%</span>
+    <span class="chip info">Multiplier: ${d.multiplier}x</span>
+    <span class="chip">Confidence: ${d.confidence}</span>
+  `;
+
+  const confMap = { High: 90, Medium: 60, Low: 35 };
+  const confPct = confMap[d.confidence] || 50;
+  document.getElementById('res-conf-fill').style.width = confPct + '%';
+  document.getElementById('res-conf-label').textContent = d.confidence;
+
+  const b = d.breakdown;
+  document.getElementById('res-table').innerHTML = `
+    <tr><td>Base Budget</td><td>${fmtM(b.base_budget)}</td></tr>
+    <tr><td>Popularity Factor</td><td>${b.pop_factor}x</td></tr>
+    <tr><td>Collection Bonus</td><td>${b.collection_bonus}</td></tr>
+    <tr><td>Language Premium</td><td>${b.language_bonus}</td></tr>
+  `;
+
+  // Scroll result into view smoothly
+  content.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+// ── SENTIMENT ──
+async function runSentiment() {
+  const review = document.getElementById('review-text').value.trim();
+  if (!review) { toast('Please enter a review', 'error'); return; }
+
+  try {
+    const r = await fetch(`${API}/sentiment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ review })
+    });
+    const d = await r.json();
+    if (!d.success) throw new Error(d.error);
+
+    const icons = { positive: '😊', negative: '😞', neutral: '😐' };
+    const colors = { positive: 'var(--green)', negative: 'var(--red)', neutral: 'var(--gold)' };
+    document.getElementById('sent-main').innerHTML = `
+      <div class="sent-icon">${icons[d.label]}</div>
+      <div>
+        <div class="sent-label" style="color:${colors[d.label]}">${d.label.toUpperCase()}</div>
+        <div class="sent-score">Score: ${(d.score * 100).toFixed(1)}% positive &nbsp;·&nbsp; Confidence: ${(d.confidence * 100).toFixed(0)}%</div>
+        <div class="sent-score">${d.positive_words} positive signals, ${d.negative_words} negative signals detected</div>
+      </div>
+    `;
+    document.getElementById('sent-result').style.display = 'block';
+  } catch(e) {
+    toast(e.message || 'Sentiment analysis failed', 'error');
+  }
+}
+
+async function runBatch() {
+  const lines = document.getElementById('batch-text').value.split('\n').filter(l => l.trim().length > 5);
+  if (!lines.length) { toast('Please enter at least one review', 'error'); return; }
+
+  try {
+    const r = await fetch(`${API}/sentiment/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reviews: lines })
+    });
+    const d = await r.json();
+    const s = d.summary;
+    document.getElementById('batch-chips').innerHTML = `
+      <div style="padding:12px; background:var(--surface); border-radius:10px; display:flex; justify-content:space-between;">
+        <span style="color:var(--text-muted); font-size:0.85rem;">Total Reviews</span>
+        <strong>${s.total}</strong>
+      </div>
+      <div style="padding:12px; background:rgba(46,204,138,0.08); border-radius:10px; display:flex; justify-content:space-between;">
+        <span style="color:var(--green); font-size:0.85rem;">😊 Positive</span>
+        <strong style="color:var(--green)">${s.positive}</strong>
+      </div>
+      <div style="padding:12px; background:rgba(224,82,82,0.08); border-radius:10px; display:flex; justify-content:space-between;">
+        <span style="color:var(--red); font-size:0.85rem;">😞 Negative</span>
+        <strong style="color:var(--red)">${s.negative}</strong>
+      </div>
+      <div style="padding:12px; background:rgba(212,168,67,0.08); border-radius:10px; display:flex; justify-content:space-between;">
+        <span style="color:var(--gold); font-size:0.85rem;">😐 Neutral</span>
+        <strong style="color:var(--gold)">${s.neutral}</strong>
+      </div>
+      <div style="padding:12px; background:var(--surface); border-radius:10px; display:flex; justify-content:space-between;">
+        <span style="color:var(--text-muted); font-size:0.85rem;">Overall Verdict</span>
+        <strong style="color:${s.overall_label==='positive'?'var(--green)':'var(--red)'}">${s.overall_label.toUpperCase()}</strong>
+      </div>
+    `;
+    document.getElementById('batch-result').style.display = 'block';
+  } catch(e) {
+    toast('Batch analysis failed', 'error');
+  }
+}
+
+// ── LIBRARY ──
+let searchQuery = '';
+async function loadMovies(page = 1) {
+  currentPage = page;
+  try {
+    const r = await fetch(`${API}/movies?page=${page}&per_page=8&search=${encodeURIComponent(searchQuery)}&sort_by=created_at&order=desc`);
+    const d = await r.json();
+    renderMovies(d.movies);
+    renderPagination(d.pages, page);
+  } catch(e) {
+    document.getElementById('movies-tbody').innerHTML = `<tr><td colspan="7" class="empty-state">⚠️ Cannot connect to backend. Start Flask server on port 5000.</td></tr>`;
+  }
+}
+
+function renderMovies(movies) {
+  const tb = document.getElementById('movies-tbody');
+  if (!movies.length) {
+    tb.innerHTML = `<tr><td colspan="7" class="empty-state">No movies found.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = movies.map(m => `
+    <tr>
+      <td class="title-cell">${m.title}</td>
+      <td>${fmtM(m.budget)}</td>
+      <td style="color:var(--gold)">${fmtM(m.predicted_revenue)}</td>
+      <td>${m.genres || '—'}</td>
+      <td>${m.sentiment_label ? `<span class="badge badge-${m.sentiment_label === 'positive' ? 'pos' : m.sentiment_label === 'negative' ? 'neg' : 'neu'}">${m.sentiment_label}</span>` : '—'}</td>
+      <td>${m.release_year || '—'}</td>
+      <td><button class="del-btn" onclick="deleteMovie(${m.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination(pages, current) {
+  const el = document.getElementById('pagination');
+  if (pages <= 1) { el.innerHTML = ''; return; }
+  el.innerHTML = Array.from({length: pages}, (_, i) => i + 1)
+    .map(p => `<button class="page-btn ${p===current?'current':''}" onclick="loadMovies(${p})">${p}</button>`)
+    .join('');
+}
+
+function searchMovies() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchQuery = document.getElementById('search-input').value;
+    loadMovies(1);
+  }, 300);
+}
+
+async function deleteMovie(id) {
+  if (!confirm('Delete this prediction?')) return;
+  try {
+    const r = await fetch(`${API}/movies/${id}`, { method: 'DELETE' });
+    if ((await r.json()).success) { toast('Deleted'); loadMovies(currentPage); }
+  } catch(e) { toast('Delete failed', 'error'); }
+}
+
+// ── INSIGHTS ──
+let chartsInit = false;
+async function loadInsights() {
+  if (chartsInit) return;
+  chartsInit = true;
+  try {
+    const [genreRes, topRes, moviesRes] = await Promise.all([
+      fetch(`${API}/movies/genre-stats`).then(r => r.json()),
+      fetch(`${API}/movies/top?limit=6`).then(r => r.json()),
+      fetch(`${API}/movies?per_page=50`).then(r => r.json()),
+    ]);
+    buildGenreChart(genreRes);
+    buildTopChart(topRes);
+    buildScatterChart(moviesRes.movies || []);
+    buildSentimentChart(moviesRes.movies || []);
+  } catch(e) {
+    buildDemoCharts();
+  }
+}
+
+function buildGenreChart(data) {
+  if (!data.length) return;
+  new Chart(document.getElementById('chart-genre'), {
+    type: 'bar',
+    data: {
+      labels: data.slice(0,8).map(d => d.genre),
+      datasets: [{ label: 'Avg Revenue', data: data.slice(0,8).map(d => Math.round(d.avg_revenue / 1e6)),
+        backgroundColor: 'rgba(212,168,67,0.7)', borderColor: '#D4A843', borderWidth: 1 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#8891A8', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#8891A8', callback: v => '$' + v + 'M' }, grid: { color: 'rgba(255,255,255,0.04)' } } }
+    }
+  });
+}
+
+function buildTopChart(movies) {
+  if (!movies.length) return;
+  new Chart(document.getElementById('chart-top'), {
+    type: 'bar',
+    data: {
+      labels: movies.map(m => m.title.length > 14 ? m.title.substring(0,14) + '…' : m.title),
+      datasets: [{ label: 'Predicted Revenue', data: movies.map(m => Math.round((m.predicted_revenue||0) / 1e6)),
+        backgroundColor: movies.map((_,i) => i === 0 ? 'rgba(212,168,67,0.9)' : 'rgba(212,168,67,0.35)'),
+        borderRadius: 4 }]
+    },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#8891A8', callback: v => '$' + v + 'M' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#8891A8', font: { size: 11 } }, grid: { display: false } } }
+    }
+  });
+}
+
+function buildScatterChart(movies) {
+  const pts = movies.filter(m => m.budget && m.predicted_revenue)
+    .map(m => ({ x: Math.round(m.budget / 1e6), y: Math.round((m.predicted_revenue||0) / 1e6) }));
+  new Chart(document.getElementById('chart-scatter'), {
+    type: 'scatter',
+    data: { datasets: [{ label: 'Budget vs Revenue', data: pts,
+      backgroundColor: 'rgba(74,158,255,0.6)', borderColor: '#4A9EFF', borderWidth: 1, pointRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Budget ($M)', color: '#8891A8' },
+          ticks: { color: '#8891A8', callback: v => '$' + v + 'M' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { title: { display: true, text: 'Revenue ($M)', color: '#8891A8' },
+          ticks: { color: '#8891A8', callback: v => '$' + v + 'M' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+function buildSentimentChart(movies) {
+  const pos = movies.filter(m => m.sentiment_label === 'positive').length;
+  const neg = movies.filter(m => m.sentiment_label === 'negative').length;
+  const neu = movies.filter(m => m.sentiment_label === 'neutral').length;
+  const none = movies.filter(m => !m.sentiment_label).length;
+  new Chart(document.getElementById('chart-sentiment'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Positive', 'Negative', 'Neutral', 'Unanalyzed'],
+      datasets: [{ data: [pos, neg, neu, none],
+        backgroundColor: ['rgba(46,204,138,0.8)','rgba(224,82,82,0.8)','rgba(212,168,67,0.8)','rgba(80,90,120,0.5)'],
+        borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: {
+        legend: { display: true, position: 'right',
+          labels: { color: '#8891A8', font: { size: 11 }, padding: 12, boxWidth: 10, boxHeight: 10 } }
+      }
+    }
+  });
+}
+
+function buildDemoCharts() {
+  new Chart(document.getElementById('chart-genre'), {
+    type: 'bar',
+    data: { labels: ['Action','Sci-Fi','Animation','Horror','Comedy','Drama','Thriller','Romance'],
+      datasets: [{ data: [850,720,680,340,310,280,260,180],
+        backgroundColor: 'rgba(212,168,67,0.7)', borderColor: '#D4A843', borderWidth:1 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#8891A8'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#8891A8',callback:v=>'$'+v+'M'},grid:{color:'rgba(255,255,255,0.04)'}}} }
+  });
+  new Chart(document.getElementById('chart-top'), {
+    type: 'bar',
+    data: { labels: ['Avengers:…','Pirates:…','Dark Knight','Joker','Kahaani','Whiplash'],
+      datasets:[{data:[2750,1020,1000,990,12,50],
+        backgroundColor:['rgba(212,168,67,0.9)','rgba(212,168,67,0.35)','rgba(212,168,67,0.35)','rgba(212,168,67,0.35)','rgba(212,168,67,0.35)','rgba(212,168,67,0.35)'],
+        borderRadius:4}] },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#8891A8',callback:v=>'$'+v+'M'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#8891A8',font:{size:11}},grid:{display:false}}} }
+  });
+  new Chart(document.getElementById('chart-scatter'), {
+    type:'scatter',
+    data:{datasets:[{label:'Budget vs Revenue',
+      data:[{x:400,y:2750},{x:379,y:1020},{x:185,y:1000},{x:55,y:990},{x:3.3,y:50},{x:1.2,y:12}],
+      backgroundColor:'rgba(74,158,255,0.6)',borderColor:'#4A9EFF',borderWidth:1,pointRadius:7}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#8891A8',callback:v=>'$'+v+'M'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#8891A8',callback:v=>'$'+v+'M'},grid:{color:'rgba(255,255,255,0.04)'}}} }
+  });
+  new Chart(document.getElementById('chart-sentiment'), {
+    type:'doughnut',
+    data:{labels:['Positive','Negative','Neutral','Unanalyzed'],
+      datasets:[{data:[5,0,0,1],backgroundColor:['rgba(46,204,138,0.8)','rgba(224,82,82,0.8)','rgba(212,168,67,0.8)','rgba(80,90,120,0.5)'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{display:true,position:'right',labels:{color:'#8891A8',font:{size:11},padding:12,boxWidth:10,boxHeight:10}}} }
+  });
+}
+
+// ── INIT ──
+loadStats();
+</script>
+</body>
+</html>
